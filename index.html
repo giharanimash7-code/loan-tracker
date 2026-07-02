@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loan Tracking System</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f9;
+            margin: 20px;
+            color: #333;
+        }
+        h2 {
+            text-align: center;
+            color: #2c3e50;
+        }
+        .action-panel {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .table-container {
+            overflow-x: auto;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+            white-space: nowrap;
+        }
+        th {
+            background-color: #2980b9;
+            color: white;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        tfoot {
+            font-weight: bold;
+            background-color: #ecf0f1;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        tr:hover {
+            background-color: #f1f1f1;
+        }
+        input[type="text"], input[type="date"], input[type="number"] {
+            width: 100%;
+            padding: 6px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .currency-input {
+            position: relative;
+        }
+        .currency-input span {
+            position: absolute;
+            left: 8px;
+            top: 8px;
+            color: #777;
+            font-weight: bold;
+        }
+        .currency-input input {
+            padding-left: 45px;
+        }
+        .checkbox-cell {
+            text-align: center;
+        }
+        input[type="checkbox"] {
+            transform: scale(1.2);
+            cursor: pointer;
+        }
+        .btn {
+            padding: 10px 20px;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            font-weight: bold;
+        }
+        .save-btn { background-color: #27ae60; }
+        .save-btn:hover { background-color: #219653; }
+        .excel-btn { background-color: #f39c12; }
+        .excel-btn:hover { background-color: #d35400; }
+        #totalSumDisplay {
+            color: #27ae60;
+            font-size: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>🇱🇰 Money Lending Tracker (50 Persons Max)</h2>
+    
+    <div class="action-panel">
+        <button type="button" class="btn save-btn" onclick="saveData()">💾 Save Data</button>
+        <button type="button" class="btn excel-btn" onclick="exportToExcel()">📊 Export to Excel</button>
+    </div>
+
+    <div class="table-container">
+        <form id="loanForm">
+            <table id="loanTable">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Name of Person</th>
+                        <th>Date</th>
+                        <th>Money (LKR)</th>
+                        <script>
+                            for(let i = 1; i <= 15; i++) {
+                                document.write(`<th>Inst. ${i}</th>`);
+                            }
+                        </script>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <script>
+                        for (let i = 1; i <= 50; i++) {
+                            let row = `<tr>
+                                <td><strong>${i}</strong></td>
+                                <td><input type="text" id="name_${i}" name="name_${i}" placeholder="Enter Name"></td>
+                                <td><input type="date" id="date_${i}" name="date_${i}"></td>
+                                <td>
+                                    <div class="currency-input">
+                                        <span>Rs.</span>
+                                        <input type="number" id="amount_${i}" name="amount_${i}" min="0" step="0.01" placeholder="0.00" oninput="calculateTotalSum()">
+                                    </div>
+                                </td>`;
+                            
+                            for (let j = 1; j <= 15; j++) {
+                                row += `<td class="checkbox-cell"><input type="checkbox" id="row_${i}_inst_${j}" name="row_${i}_inst_${j}"></td>`;
+                            }
+                            
+                            row += `</tr>`;
+                            document.write(row);
+                        }
+                    </script>
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="3" style="text-align: right;">Total Portfolio Value:</td>
+                        <td id="totalSumDisplay">Rs. 0.00</td>
+                        <td colspan="15"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </form>
+    </div>
+
+    <script>
+        // Calculates total values directly on screen
+        function calculateTotalSum() {
+            let total = 0;
+            for (let i = 1; i <= 50; i++) {
+                const val = parseFloat(document.getElementById(`amount_${i}`).value);
+                if (!isNaN(val)) {
+                    total += val;
+                }
+            }
+            document.getElementById('totalSumDisplay').innerText = 'Rs. ' + total.toFixed(2);
+        }
+
+        function saveData() {
+            const form = document.getElementById('loanForm');
+            const data = {};
+            
+            const textInputs = form.querySelectorAll('input[type="text"], input[type="date"], input[type="number"]');
+            textInputs.forEach(input => {
+                if(input.value) data[input.name] = input.value;
+            });
+            
+            const checkboxes = form.querySelectorAll('input[type="checkbox"]');
+            checkboxes.forEach(cb => {
+                data[cb.name] = cb.checked;
+            });
+
+            localStorage.setItem('loanTrackerData', JSON.stringify(data));
+            alert('Data saved locally to this browser successfully!');
+        }
+
+        window.onload = function() {
+            const savedData = localStorage.getItem('loanTrackerData');
+            if (savedData) {
+                const data = JSON.parse(savedData);
+                for (let key in data) {
+                    const element = document.getElementById(key);
+                    if (element) {
+                        if (element.type === 'checkbox') {
+                            element.checked = data[key];
+                        } else {
+                            element.value = data[key];
+                        }
+                    }
+                }
+            }
+            calculateTotalSum();
+        }
+
+        function exportToExcel() {
+            let excelTemplate = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://w3.org">`;
+            excelTemplate += `<head><meta charset="UTF-8">
+            <!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Loan Tracker</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
+            <style>
+                .yes-style { background-color: #c6efce; color: #006100; text-align: center; font-weight: bold; }
+                .no-style { background-color: #ffc7ce; color: #9c0006; text-align: center; }
+                .total-style { font-weight: bold; background-color: #ecf0f1; }
+            </style>
+            </head><body>`;
+            excelTemplate += `<table border="1"><thead><tr><th>#</th><th>Name of Person</th><th>Date</th><th>Money (LKR)</th>`;
+            
+            for(let i = 1; i <= 15; i++) { excelTemplate += `<th>Inst. ${i}</th>`; }
+            excelTemplate += `</tr></thead><tbody>`;
+
+            let totalPortfolio = 0;
+
+            for (let i = 1; i <= 50; i++) {
+                const name = document.getElementById(`name_${i}`).value || '';
+                const date = document.getElementById(`date_${i}`).value || '';
+                const amount = document.getElementById(`amount_${i}`).value || '';
+                
+                if(amount) totalPortfolio += parseFloat(amount);
+                
+                excelTemplate += `<tr><td>${i}</td><td>${name}</td><td>${date}</td><td>${amount ? 'Rs. ' + amount : ''}</td>`;
+                
+                for (let j = 1; j <= 15; j++) {
+                    const isChecked = document.getElementById(`row_${i}_inst_${j}`).checked;
+                    if(isChecked) {
+                        excelTemplate += `<td class="yes-style">YES</td>`;
+                    } else {
+                        excelTemplate += `<td class="no-style">NO</td>`;
+                    }
+                }
+                excelTemplate += `</tr>`;
+            }
+
+            // Append calculation sum row to Excel output
+            excelTemplate += `<tr class="total-style">
+                <td colspan="3" style="text-align: right;">Total Portfolio Value:</td>
+                <td>Rs. ${totalPortfolio.toFixed(2)}</td>
+                <td colspan="15"></td>
+            </tr>`;
+
+            excelTemplate += `</tbody></table></body></html>`;
+
+            const blob = new Blob([excelTemplate], { type: 'application/vnd.ms-excel' });
+            const link = document.createElement('a');
+  
